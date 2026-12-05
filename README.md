@@ -1,11 +1,14 @@
 # 示例连锁 · 区域经营仪表盘
 
+**AI-Powered Dashboard for Regional Chain Operations** – A lightweight, open-source static site showcasing data analytics and Grok AI integration.
+
 一个展示数据分析与 AI 集成的开源演示项目，集成 Grok 大模型实现自然语言数据查询与店长点评生成。
 
 ## 解决什么问题
 
 - **区域经营数据可视化**：让连锁品牌店长和区域经理快速掌握门店业绩全貌
 - **自然语言数据查询**：无需学习专业查询语言，用日常提问方式获取数据洞察（需 Grok API）
+- **Grok 驱动的界面操控**：直接用自然语言命令 AI 操作仪表盘（✨ 核心卖点）
 - **AI 辅助决策**：自动生成个性化的店长点评和改进建议
 - **完全开源可部署**：纯静态站点，无后端依赖，可直接发布到 GitHub Pages
 
@@ -34,6 +37,7 @@
 - 实时数据搜索（模拟 + 真实 Grok 集成）
 
 ✅ **Grok AI 集成**（本项目亮点）
+- **AI 操作界面**：输入自然语言 → Grok 解析 → 仪表盘自动操作（切视图、筛选、排序、高亮、画图）
 - 数据问答：基于演示数据提问，Grok 实时分析并回答
 - 店长点评：一键为选定门店生成点评建议
 
@@ -42,12 +46,85 @@
 - 无任何真实姓名、地区、商业信息
 - 可公开发布
 
+## Grok 驱动界面使用说明
+
+### 什么是 AI 操作界面
+
+用户在提问框输入自然语言（如「把分差低于 -10 的门店挑出来排序」），仪表盘会：
+1. 调用 Grok 解析指令
+2. 返回结构化 JSON：指令列表（切视图、筛选、排序、高亮、画图）
+3. 前端逐条执行，显示操作日志和动画
+4. 侧边显示 AI 的中文解释
+
+### 指令协议 JSON 格式
+
+```json
+{
+  "say": "一句话中文解释",
+  "actions": [
+    {"type": "navigate", "view": "overview|ranking|difference|trend|detail"},
+    {"type": "filter", "field": "gap|score|growth", "op": "lt|lte|gt|gte|eq", "value": -10},
+    {"type": "sort", "field": "score|gap|growth", "dir": "asc|desc"},
+    {"type": "highlight", "stores": ["示例一店", "示例六店"]},
+    {"type": "chart", "kind": "bar|line", "field": "gap|score|growth"}
+  ]
+}
+```
+
+### 示例用法
+
+| 自然语言输入 | AI 操作 |
+|---|---|
+| 「分差低于 -10 的门店挑出来排序」 | navigate(difference) → filter(gap < -10) → sort(score, desc) |
+| 「排名前三名」 | navigate(ranking) → sort(score, desc) → highlight([top3 stores]) |
+| 「增长最快的三家画图」 | navigate(trend) → sort(growth, desc) → chart(bar, growth) |
+
+### 时序图
+
+```mermaid
+sequenceDiagram
+  participant User
+  participant Frontend
+  participant Grok as Grok API
+  participant Dashboard
+  
+  User->>Frontend: 输入自然语言指令
+  Frontend->>Frontend: 检查 API Key
+  alt 有 Key
+    Frontend->>Grok: 发送指令 + 系统 Prompt
+    Grok->>Grok: 生成 JSON
+    Grok-->>Frontend: 返回 JSON（可含 ```json 代码块）
+    Frontend->>Frontend: 提取、解析 JSON
+  else 无 Key（演示模式）
+    Frontend->>Frontend: 本地规则生成 actions
+  end
+  
+  Frontend->>Frontend: 逐条执行 actions
+  Frontend->>Dashboard: 1. navigate → 切视图
+  Frontend->>Dashboard: 2. filter → 筛选数据
+  Frontend->>Dashboard: 3. sort → 重排序
+  Frontend->>Dashboard: 4. highlight → 高亮门店
+  Frontend->>Dashboard: 5. chart → 渲染图表
+  
+  Frontend->>Frontend: 显示操作日志（带动画）
+  Frontend->>User: 侧边显示 AI 的解释
+  User->>User: 看到界面实时变化
+```
+
+### 稳定性保证
+
+- ✅ 模型返回带 ```json 代码块 → 自动提取 JSON
+- ✅ JSON 非法 → 显示错误提示，回退纯文本
+- ✅ 网络失败/401/429 → 明确中文错误提示
+- ✅ 无 API Key → 进演示模式，本地规则模拟，标注「演示模式」
+- ✅ Key 只存 localStorage，代码无硬编码 key
+
 ## 本地运行
 
 ### 快速开始
 
 1. 克隆或下载本仓库
-2. 进入项目目录：`cd public-demo`
+2. 进入项目目录：`cd publish-repo`
 3. 启动本地服务器：
    ```bash
    # Python 3
@@ -87,12 +164,13 @@ node scripts/gen-demo-data.mjs > data/demo.json
    - Key 只存储在浏览器本地存储（localStorage），不会上传
 
 3. **使用功能**
+   - **AI 操作界面**：点击示例问题或输入自然语言，Grok 直接操控仪表盘
    - **数据问答**：输入关于演示数据的问题，Grok 实时回答
    - **店长点评**：选择门店后生成个性化建议
 
 ### 演示模式
 
-未设置 API Key 时，仪表盘以演示模式运行，显示预设的虚拟回答。这样无需申请 key 也能体验交互。
+未设置 API Key 时，仪表盘以演示模式运行，使用本地规则模拟 AI 操作（已标注「演示模式」）。
 
 ### API 成本
 
@@ -125,21 +203,21 @@ graph LR
 1. 用户在浏览器打开静态 HTML
 2. JavaScript 加载 `data/demo.json` 渲染仪表盘
 3. 用户粘贴 xAI API Key（仅存储本地）
-4. 提问时，JS 将数据摘要 + 问题发送到 Grok API
-5. Grok 实时返回分析结果，前端流式显示
+4. AI 操作：用户输入指令 → Grok 解析 → 返回 JSON → 前端执行
+5. 其他功能：提问、点评等触发 Grok 流式调用
 
 ## 文件结构
 
 ```
-public-demo/
-├── index.html              # 主 HTML（7 个 UI 区块 + 2 个对话框）
-├── app.js                  # 核心应用（约 550 行，含 Grok 流式集成）
+publish-repo/
+├── index.html              # 主 HTML（含 AI 操作界面 + Grok 助手）
+├── app.js                  # 核心应用（约 850 行，含 JSON 解析 + 操作执行）
 ├── styles.css              # 响应式样式（深红 #c0392b 主题）
 ├── data/
 │   └── demo.json           # 生成的演示数据（11 门店 × 7 指标）
 ├── scripts/
 │   └── gen-demo-data.mjs   # Node.js 数据生成脚本
-├── .artifacts/             # 截图存储目录
+├── screenshots/            # 功能截图
 └── README.md               # 本文件
 ```
 
@@ -166,11 +244,11 @@ public-demo/
 ## 部署到 GitHub Pages
 
 1. 创建 GitHub 仓库 `my-dashboard`
-2. 将 `public-demo/` 目录内容推送到 `gh-pages` 分支
+2. 将 `publish-repo/` 目录内容推送到 `gh-pages` 分支
    ```bash
    git checkout -b gh-pages
-   git add public-demo/
-   git commit -m "Public demo"
+   git add .
+   git commit -m "AI-powered dashboard"
    git push origin gh-pages
    ```
 3. 在 GitHub 仓库设置中启用 Pages，选择 `gh-pages` 分支
@@ -194,7 +272,7 @@ public-demo/
 - **前端框架**：纯 JavaScript（无依赖）
 - **样式**：原生 CSS3（响应式、Dark Mode Ready）
 - **数据**：静态 JSON + localStorage
-- **API**：Grok REST（流式 JSON）
+- **API**：Grok REST（JSON 模式 + 流式）
 
 ## 浏览器兼容性
 
@@ -232,6 +310,15 @@ const response = await fetch('/api/dashboard');
 this.data = await response.json();
 ```
 
+### 增加新操作指令
+
+在 `app.js` 中的 `executeActions()` 方法添加新的 `action.type` 分支：
+```javascript
+case 'custom':
+  // 你的自定义逻辑
+  break;
+```
+
 ## License
 
 MIT License — 自由使用、修改和分发
@@ -248,4 +335,5 @@ MIT License — 自由使用、修改和分发
 
 **English Summary**
 
-**Demo Dashboard for Regional Chain Operations** – A lightweight, open-source static site showcasing data analytics and Grok AI integration. Features 5 business pages (overview, ranking, variance, trends, details), native interactions, and real-time AI insights powered by xAI's Grok model. 100% synthetic data, zero backend, deploy-ready for GitHub Pages.
+**Demo Dashboard for Regional Chain Operations** – A lightweight, open-source static site showcasing data analytics and Grok AI integration. Features 5 business pages (overview, ranking, variance, trends, details), native interactions, and real-time AI insights powered by xAI's Grok model. **Core differentiator: Grok-powered interface** where users control the dashboard via natural language. 100% synthetic data, zero backend, deploy-ready for GitHub Pages.
+

@@ -1,21 +1,27 @@
 /**
- * 区域经营仪表盘 - 演示版本
- * 包含 Grok AI 集成功能
+ * 区域经营仪表盘 - Grok 驱动版本
+ * 核心功能：自然语言指令 → JSON 解析 → 界面操作
  */
 
 class Dashboard {
   constructor() {
     this.data = null;
+    this.originalData = null;
     this.currentView = 'overview';
     this.grokKey = localStorage.getItem('grok_api_key') || '';
     this.grokModel = localStorage.getItem('grok_model') || 'grok-4';
     this.chatHistory = [];
+    this.currentFilters = { stores: null, field: null, op: null, value: null };
+    this.currentSort = null;
+    this.currentHighlight = [];
+    this.commandMode = 'command'; // command or demo
     this.init();
   }
 
   async init() {
     await this.loadData();
     this.setupEventListeners();
+    this.updateDemoModeBanner();
     this.render();
   }
 
@@ -23,9 +29,19 @@ class Dashboard {
     try {
       const response = await fetch('./data/demo.json');
       this.data = await response.json();
+      this.originalData = JSON.parse(JSON.stringify(this.data));
     } catch (error) {
       console.error('Failed to load demo data:', error);
       this.showToast('无法加载演示数据', 'error');
+    }
+  }
+
+  updateDemoModeBanner() {
+    const banner = document.getElementById('demo-mode-banner');
+    if (!this.grokKey) {
+      banner.style.display = 'block';
+    } else {
+      banner.style.display = 'none';
     }
   }
 
@@ -58,6 +74,10 @@ class Dashboard {
       this.grokKey = keyInput.value.trim();
       if (this.grokKey) {
         localStorage.setItem('grok_api_key', this.grokKey);
+        this.updateDemoModeBanner();
+      } else {
+        localStorage.removeItem('grok_api_key');
+        this.updateDemoModeBanner();
       }
     });
 
@@ -69,6 +89,25 @@ class Dashboard {
     // Grok 标签页
     document.querySelectorAll('.tab-button').forEach(btn => {
       btn.addEventListener('click', () => this.switchTab(btn.dataset.tab));
+    });
+
+    // AI 操作指令表单
+    document.getElementById('command-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.handleCommand();
+    });
+
+    // 示例问题按钮
+    document.querySelectorAll('.example-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('command-input').value = btn.dataset.example;
+        this.handleCommand();
+      });
+    });
+
+    // 重置按钮
+    document.getElementById('reset-button')?.addEventListener('click', () => {
+      this.resetDashboard();
     });
 
     // 查询表单
@@ -149,6 +188,320 @@ class Dashboard {
         break;
     }
     this.data.stores = stores;
+  }
+
+  async handleCommand() {
+    const input = document.getElementById('command-input');
+    const command = input.value.trim();
+    if (!command) return;
+
+    input.disabled = true;
+    const logContainer = document.getElementById('action-log');
+    logContainer.innerHTML = '';
+    document.getElementById('grok-say').innerHTML = '';
+
+    try {
+      let actions;
+      if (!this.grokKey) {
+        actions = this.generateDemoActions(command);
+        this.commandMode = 'demo';
+      } else {
+        actions = await this.callGrokForActions(command);
+        this.commandMode = 'grok';
+      }
+
+      if (!actions || !Array.isArray(actions)) {
+        this.addActionLog('❌ 模型没按格式返回，请重试', 'error');
+        input.disabled = false;
+        return;
+      }
+
+      await this.executeActions(actions, logContainer);
+
+      const say = actions[0]?.say || '';
+      if (say) {
+        document.getElementById('grok-say').innerHTML = `<div class="grok-say-box">${say}</div>`;
+      }
+
+      document.getElementById('reset-button').style.display = 'inline-block';
+      this.render();
+    } catch (error) {
+      this.addActionLog(`❌ ${error.message}`, 'error');
+    } finally {
+      input.disabled = false;
+    }
+  }
+
+  async callGrokForActions(command) {
+    const dataSummary = this.getDataSummary();
+    const systemPrompt = `你是一个仪表盘控制助手。用户给出自然语言指令后，你必须返回严格的 JSON 格式（无任何其他文本），格式如下：
+
+{
+  "say": "一句话中文解释你要做什么",
+  "actions": [
+    {"type": "navigate", "view": "overview|ranking|difference|trend|detail"},
+    {"type": "filter", "field": "gap|score|growth", "op": "lt|lte|gt|gte|eq", "value": 数字},
+    {"type": "sort", "field": "score|gap|growth", "dir": "asc|desc"},
+    {"type": "highlight", "stores": ["门店名1", "门店名2"]},
+    {"type": "chart", "kind": "bar|line", "field": "gap|score|growth"}
+  ]
+}
+
+门店数据：${dataSummary}`;
+
+    const messages = [{
+      role: 'user',
+      content: command
+    }];
+
+    const response = await fetch('https://api.x.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${this.grokKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: this.grokModel,
+        messages: messages,
+        system: systemPrompt,
+        stream: false,
+        temperature: 0.3,
+      })
+    });
+
+    if (!response.ok) {
+      const data = await response.json();
+      if (response.status === 401) {
+        throw new Error('API Key 无效或已过期');
+      } else if (response.status === 429) {
+        throw new Error('请求过于频繁，请稍后再试');
+      }
+      throw new Error(data.error?.message || `API Error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const content = data.choices[0]?.message?.content || '';
+
+    // 提取 JSON（处理 ```json 代码块）
+    let jsonStr = content;
+    const jsonMatch = content.match(/```json\s*([\s\S]*?)\s*```/);
+    if (jsonMatch) {
+      jsonStr = jsonMatch[1];
+    }
+
+    try {
+      return JSON.parse(jsonStr);
+    } catch (e) {
+      this.addActionLog('❌ 模型返回非法 JSON', 'error');
+      throw new Error('无法解析模型返回');
+    }
+  }
+
+  generateDemoActions(command) {
+    // 本地规则模拟
+    const lowerCmd = command.toLowerCase();
+    const actions = [];
+
+    if (lowerCmd.includes('分差') && lowerCmd.includes('-10')) {
+      actions.push({
+        say: '我为你筛选分差低于 -10 的门店，然后按总分排序',
+        actions: [
+          { type: 'navigate', view: 'difference' },
+          { type: 'filter', field: 'gap', op: 'lt', value: -10 },
+          { type: 'sort', field: 'score', dir: 'desc' },
+        ]
+      });
+    } else if (lowerCmd.includes('排名前三') || lowerCmd.includes('前三')) {
+      actions.push({
+        say: '我为你显示排名前三名的门店',
+        actions: [
+          { type: 'navigate', view: 'ranking' },
+          { type: 'sort', field: 'score', dir: 'desc' },
+          { type: 'highlight', stores: [this.data.stores[0].name, this.data.stores[1].name, this.data.stores[2].name] },
+        ]
+      });
+    } else if (lowerCmd.includes('增长') && lowerCmd.includes('最快')) {
+      actions.push({
+        say: '我为你显示增长率最快的三家门店',
+        actions: [
+          { type: 'navigate', view: 'trend' },
+          { type: 'sort', field: 'growth', dir: 'desc' },
+          { type: 'chart', kind: 'bar', field: 'growth' },
+        ]
+      });
+    } else {
+      actions.push({
+        say: '演示模式：这是本地规则模拟，完整功能需配置 API Key',
+        actions: [
+          { type: 'navigate', view: 'overview' },
+        ]
+      });
+    }
+
+    return actions[0];
+  }
+
+  async executeActions(result, logContainer) {
+    const actions = result.actions || [];
+
+    for (const action of actions) {
+      switch (action.type) {
+        case 'navigate':
+          this.addActionLog(`📍 切换视图：${this.getViewLabel(action.view)}`, 'log');
+          await this.sleep(300);
+          this.switchView(action.view);
+          break;
+
+        case 'filter':
+          const fieldLabel = { gap: '分差', score: '总分', growth: '增长率' }[action.field] || action.field;
+          const opLabel = { lt: '<', lte: '≤', gt: '>', gte: '≥', eq: '=' }[action.op] || action.op;
+          this.addActionLog(`🔍 筛选：${fieldLabel} ${opLabel} ${action.value}`, 'log');
+          await this.sleep(300);
+          this.applyFilter(action.field, action.op, action.value);
+          break;
+
+        case 'sort':
+          const sortFieldLabel = { gap: '分差', score: '总分', growth: '增长率' }[action.field] || action.field;
+          const dirLabel = action.dir === 'asc' ? '升序' : '降序';
+          this.addActionLog(`📊 排序：${sortFieldLabel} ${dirLabel}`, 'log');
+          await this.sleep(300);
+          this.applySortAction(action.field, action.dir);
+          break;
+
+        case 'highlight':
+          const storeNames = (action.stores || []).join('、');
+          this.addActionLog(`⭐ 高亮：${storeNames}`, 'log');
+          await this.sleep(300);
+          this.applyHighlight(action.stores);
+          break;
+
+        case 'chart':
+          const fieldLabel2 = { gap: '分差', score: '总分', growth: '增长率' }[action.field] || action.field;
+          const kindLabel = action.kind === 'bar' ? '柱状图' : '折线图';
+          this.addActionLog(`📈 生成${kindLabel}（${fieldLabel2}）`, 'log');
+          await this.sleep(300);
+          this.renderChart(action.kind, action.field);
+          break;
+      }
+    }
+  }
+
+  applyFilter(field, op, value) {
+    this.currentFilters = { stores: null, field, op, value };
+    const filtered = this.originalData.stores.filter(store => {
+      let storeValue;
+      if (field === 'gap') {
+        storeValue = store.metrics.current.score - store.metrics.previous.score;
+      } else if (field === 'score') {
+        storeValue = store.metrics.current.score;
+      } else if (field === 'growth') {
+        storeValue = store.metrics.current.growth;
+      }
+
+      switch (op) {
+        case 'lt': return storeValue < value;
+        case 'lte': return storeValue <= value;
+        case 'gt': return storeValue > value;
+        case 'gte': return storeValue >= value;
+        case 'eq': return Math.abs(storeValue - value) < 0.01;
+        default: return true;
+      }
+    });
+    this.currentFilters.stores = filtered.map(s => s.id);
+    this.data.stores = filtered;
+  }
+
+  applySortAction(field, dir) {
+    const stores = [...this.data.stores];
+    stores.sort((a, b) => {
+      let aVal, bVal;
+      if (field === 'gap') {
+        aVal = a.metrics.current.score - a.metrics.previous.score;
+        bVal = b.metrics.current.score - b.metrics.previous.score;
+      } else if (field === 'score') {
+        aVal = a.metrics.current.score;
+        bVal = b.metrics.current.score;
+      } else if (field === 'growth') {
+        aVal = a.metrics.current.growth;
+        bVal = b.metrics.current.growth;
+      }
+      return dir === 'desc' ? bVal - aVal : aVal - bVal;
+    });
+    this.data.stores = stores;
+    this.currentSort = { field, dir };
+  }
+
+  applyHighlight(storeNames) {
+    this.currentHighlight = storeNames;
+  }
+
+  renderChart(kind, field) {
+    const container = document.getElementById('view');
+    const chartHtml = this.generateChartHTML(kind, field);
+    container.insertAdjacentHTML('afterbegin', chartHtml);
+  }
+
+  generateChartHTML(kind, field) {
+    const data = this.data.stores;
+    const fieldLabel = { gap: '分差', score: '总分', growth: '增长率' }[field];
+
+    if (kind === 'bar') {
+      const max = Math.max(...data.map(s => {
+        if (field === 'gap') return s.metrics.current.score - s.metrics.previous.score;
+        if (field === 'score') return s.metrics.current.score;
+        if (field === 'growth') return s.metrics.current.growth;
+      }));
+
+      const bars = data.map(s => {
+        let val;
+        if (field === 'gap') val = s.metrics.current.score - s.metrics.previous.score;
+        if (field === 'score') val = s.metrics.current.score;
+        if (field === 'growth') val = s.metrics.current.growth;
+        const percent = (val / max) * 100;
+        return `<div class="chart-bar"><span class="bar-name">${s.name}</span><div class="bar" style="width:${percent}%"></div><span class="bar-value">${val.toFixed(1)}</span></div>`;
+      }).join('');
+
+      return `<div class="chart-container"><h3>${fieldLabel}${kind === 'bar' ? '柱状图' : '折线图'}</h3><div class="chart-bars">${bars}</div></div>`;
+    }
+    return '';
+  }
+
+  addActionLog(message, type = 'log') {
+    const log = document.getElementById('action-log');
+    const item = document.createElement('div');
+    item.className = `action-log-item ${type}`;
+    item.textContent = message;
+    item.style.opacity = '0';
+    item.style.transform = 'translateY(-10px)';
+    log.appendChild(item);
+
+    setTimeout(() => {
+      item.style.transition = 'all 0.3s ease';
+      item.style.opacity = '1';
+      item.style.transform = 'translateY(0)';
+    }, 10);
+  }
+
+  resetDashboard() {
+    this.data = JSON.parse(JSON.stringify(this.originalData));
+    this.currentFilters = { stores: null, field: null, op: null, value: null };
+    this.currentSort = null;
+    this.currentHighlight = [];
+    document.getElementById('action-log').innerHTML = '';
+    document.getElementById('grok-say').innerHTML = '';
+    document.getElementById('reset-button').style.display = 'none';
+    document.getElementById('command-input').value = '';
+    this.addActionLog('✓ 已重置到初始状态', 'log');
+    this.render();
+  }
+
+  sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  getViewLabel(view) {
+    const labels = { overview: '总览', ranking: '排名', difference: '分差', trend: '趋势', detail: '详情' };
+    return labels[view] || view;
   }
 
   async handleQuery() {
@@ -292,260 +645,170 @@ class Dashboard {
   }
 
   getDataSummary() {
-    const stores = this.data.stores.slice(0, 5);
+    const stores = this.originalData.stores.slice(0, 5);
     const lines = stores.map(s => `${s.name}：${s.metrics.current.score}分，同比${s.metrics.current.growth > 0 ? '+' : ''}${s.metrics.current.growth.toFixed(1)}%`);
-    return `区域：${this.data.region}\n门店总数：${this.data.stores.length}\n截止：${this.data.cutoffDate}\n\n排名前5：\n${lines.join('\n')}`;
+    return `区域：${this.originalData.region}\n门店总数：${this.originalData.stores.length}\n截止：${this.originalData.cutoffDate}\n\n排名前5：\n${lines.join('\n')}`;
   }
 
   render() {
-    const content = document.getElementById('view');
-    content.innerHTML = '';
-
-    if (!this.data) {
-      content.innerHTML = '<div class="loading-skeleton"></div>';
-      return;
-    }
-
-    // 更新页面信息
-    document.getElementById('region-name').textContent = this.data.region;
-    document.getElementById('store-count').textContent = `${this.data.stores.length} 家门店`;
-    document.getElementById('cutoff-date').textContent = this.data.cutoffDate;
-
-    switch (this.currentView) {
-      case 'overview':
-        this.renderOverview(content);
-        break;
-      case 'ranking':
-        this.renderRanking(content);
-        break;
-      case 'difference':
-        this.renderDifference(content);
-        break;
-      case 'trend':
-        this.renderTrend(content);
-        break;
-      case 'details':
-        this.renderDetails(content);
-        break;
-    }
+    const view = this.currentView;
+    const html = this.renderView(view);
+    document.getElementById('view').innerHTML = html;
+    this.attachStoreClickHandlers();
   }
 
-  renderOverview(container) {
-    const { avgScore, topStore, bottomStore } = this.data.summary;
+  renderView(view) {
+    if (view === 'overview') return this.renderOverview();
+    if (view === 'ranking') return this.renderRanking();
+    if (view === 'difference') return this.renderDifference();
+    if (view === 'trend') return this.renderTrend();
+    if (view === 'details') return this.renderDetails();
+    return '<div>未知页面</div>';
+  }
 
-    container.innerHTML = `
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">区域平均分</h3>
-        </div>
-        <div class="card-metric">${avgScore}</div>
-        <div class="card-info">
-          <span>${this.data.stores.length} 家门店参与统计</span>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">排名第一</h3>
-          <span class="card-subtitle">🏆</span>
-        </div>
-        <div class="card-metric">${topStore.name}</div>
-        <div class="card-info">
-          <span>总分 ${topStore.metrics.current.score}</span>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">需关注</h3>
-          <span class="card-subtitle">📌</span>
-        </div>
-        <div class="card-metric">${bottomStore.name}</div>
-        <div class="card-info">
-          <span>总分 ${bottomStore.metrics.current.score}</span>
-        </div>
-      </div>
-    `;
-
-    this.data.stores.forEach(store => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
-        <div class="card-header">
-          <div>
-            <h3 class="card-title">${store.name}</h3>
-            <p class="card-subtitle">演示数据</p>
+  renderOverview() {
+    const stores = this.data.stores;
+    const html = stores.map(store => `
+      <article class="store-card${this.currentHighlight.includes(store.name) ? ' highlighted' : ''}" data-store-id="${store.id}">
+        <h3>${store.name}</h3>
+        <div class="metrics">
+          <div class="metric">
+            <span class="label">总分</span>
+            <span class="value">${store.metrics.current.score}</span>
+          </div>
+          <div class="metric">
+            <span class="label">增长率</span>
+            <span class="value">${store.metrics.current.growth > 0 ? '+' : ''}${store.metrics.current.growth.toFixed(1)}%</span>
           </div>
         </div>
-        <div class="card-metric">${store.metrics.current.score}</div>
-        <div class="card-info">
-          <span>满意度 ${store.metrics.current.satisfaction}</span>
-          <span>增长 ${store.metrics.current.growth > 0 ? '+' : ''}${store.metrics.current.growth.toFixed(1)}%</span>
-        </div>
-      `;
-      card.addEventListener('click', () => this.showStoreDetail(store));
-      container.appendChild(card);
-    });
+      </article>
+    `).join('');
+    return html;
   }
 
-  renderRanking(container) {
-    container.innerHTML = '<h3 style="grid-column: 1/-1; margin-bottom: 16px;">门店排名（按总分）</h3>';
+  renderRanking() {
+    const stores = [...this.data.stores].sort((a, b) => b.metrics.current.score - a.metrics.current.score);
+    const html = stores.map((store, idx) => `
+      <article class="store-card ranking-item${this.currentHighlight.includes(store.name) ? ' highlighted' : ''}" data-store-id="${store.id}">
+        <span class="rank">#${idx + 1}</span>
+        <h3>${store.name}</h3>
+        <div class="score">${store.metrics.current.score}</div>
+      </article>
+    `).join('');
+    return html;
+  }
 
-    this.data.stores.forEach((store, idx) => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
-        <div class="card-header">
-          <div>
-            <h3 class="card-title">#${idx + 1} ${store.name}</h3>
+  renderDifference() {
+    const stores = this.data.stores;
+    const html = stores.map(store => {
+      const gap = store.metrics.current.score - store.metrics.previous.score;
+      const color = gap > 0 ? '#4CAF50' : gap < 0 ? '#FF6B6B' : '#999';
+      return `
+        <article class="store-card${this.currentHighlight.includes(store.name) ? ' highlighted' : ''}" data-store-id="${store.id}">
+          <h3>${store.name}</h3>
+          <div class="gap-value" style="color:${color}">差值：${gap > 0 ? '+' : ''}${gap.toFixed(1)}</div>
+          <div class="metrics">
+            <div class="metric">
+              <span class="label">本期</span>
+              <span class="value">${store.metrics.current.score}</span>
+            </div>
+            <div class="metric">
+              <span class="label">上期</span>
+              <span class="value">${store.metrics.previous.score}</span>
+            </div>
           </div>
-          <span style="font-size: 20px; font-weight: 700; color: var(--brand);">${store.metrics.current.score}</span>
-        </div>
-        <div class="card-info">
-          <span>满意度 ${store.metrics.current.satisfaction}</span>
-          <span>增长 ${store.metrics.current.growth > 0 ? '+' : ''}${store.metrics.current.growth.toFixed(1)}%</span>
-        </div>
+        </article>
       `;
-      card.addEventListener('click', () => this.showStoreDetail(store));
-      container.appendChild(card);
-    });
+    }).join('');
+    return html;
   }
 
-  renderDifference(container) {
-    const topScore = Math.max(...this.data.stores.map(s => s.metrics.current.score));
-    const bottomScore = Math.min(...this.data.stores.map(s => s.metrics.current.score));
-
-    container.innerHTML = `
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">分差分析</h3>
+  renderTrend() {
+    const stores = this.data.stores;
+    const html = stores.map(store => `
+      <article class="store-card${this.currentHighlight.includes(store.name) ? ' highlighted' : ''}" data-store-id="${store.id}">
+        <h3>${store.name}</h3>
+        <div class="trend-sparkline">${store.metrics.history.slice(-10).map(h => `<span style="height:${h*0.5}px"></span>`).join('')}</div>
+        <div class="metrics">
+          <div class="metric">
+            <span class="label">最高</span>
+            <span class="value">${Math.max(...store.metrics.history).toFixed(1)}</span>
+          </div>
+          <div class="metric">
+            <span class="label">最低</span>
+            <span class="value">${Math.min(...store.metrics.history).toFixed(1)}</span>
+          </div>
         </div>
-        <div class="card-metric">${topScore - bottomScore}</div>
-        <div class="card-info">
-          <span>最高 ${topScore} - 最低 ${bottomScore}</span>
-        </div>
-      </div>
-    `;
-
-    this.data.stores.forEach(store => {
-      const diff = store.metrics.current.score - store.metrics.previous.score;
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
-        <div class="card-header">
-          <h3 class="card-title">${store.name}</h3>
-        </div>
-        <div class="card-metric" style="color: ${diff > 0 ? 'var(--success)' : diff < 0 ? 'var(--critical)' : 'var(--muted)'};">
-          ${diff > 0 ? '+' : ''}${diff}
-        </div>
-        <div class="card-info">
-          <span>当期 ${store.metrics.current.score} vs 上期 ${store.metrics.previous.score}</span>
-        </div>
-      `;
-      card.addEventListener('click', () => this.showStoreDetail(store));
-      container.appendChild(card);
-    });
+      </article>
+    `).join('');
+    return html;
   }
 
-  renderTrend(container) {
-    container.innerHTML = '<h3 style="grid-column: 1/-1; margin-bottom: 16px;">10日趋势（模拟数据）</h3>';
-
-    this.data.stores.forEach(store => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      const trendHtml = store.metrics.trend.map(d => `
-        <div style="display: flex; justify-content: space-between; font-size: 11px; margin: 2px 0;">
-          <span>${d.date}</span>
-          <strong>${d.value}</strong>
+  renderDetails() {
+    const stores = this.data.stores;
+    const html = stores.map(store => `
+      <article class="store-card details-card${this.currentHighlight.includes(store.name) ? ' highlighted' : ''}" data-store-id="${store.id}">
+        <h3>${store.name}</h3>
+        <div class="detail-row">
+          <span>客户满意度</span>
+          <span>${store.metrics.current.satisfaction}</span>
         </div>
-      `).join('');
-      card.innerHTML = `
-        <h3 class="card-title">${store.name}</h3>
-        <div style="max-height: 150px; overflow-y: auto; margin-top: 8px;">
-          ${trendHtml}
+        <div class="detail-row">
+          <span>服务评分</span>
+          <span>${store.details.serviceScore}</span>
         </div>
-      `;
-      container.appendChild(card);
-    });
+        <div class="detail-row">
+          <span>执行力</span>
+          <span>${store.metrics.current.efficiency}</span>
+        </div>
+      </article>
+    `).join('');
+    return html;
   }
 
-  renderDetails(container) {
-    container.innerHTML = '<h3 style="grid-column: 1/-1; margin-bottom: 16px;">详细指标</h3>';
-
-    this.data.stores.forEach(store => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
-        <h3 class="card-title">${store.name}</h3>
-        <div style="font-size: 12px; line-height: 1.8; margin-top: 8px;">
-          <div>营收: ¥${store.details.revenue.toLocaleString()}</div>
-          <div>交易数: ${store.details.transactions}</div>
-          <div>客单价: ¥${store.details.avgPrice}</div>
-          <div>服务评分: ${store.details.serviceScore}</div>
-          <div>卫生评分: ${store.details.cleanScore}</div>
-        </div>
-      `;
-      card.addEventListener('click', () => this.showStoreDetail(store));
-      container.appendChild(card);
+  attachStoreClickHandlers() {
+    document.querySelectorAll('[data-store-id]').forEach(card => {
+      card.addEventListener('click', () => {
+        const storeId = card.dataset.storeId;
+        const store = this.originalData.stores.find(s => s.id === storeId);
+        if (store) this.showStoreDetail(store);
+      });
     });
   }
 
   showStoreDetail(store) {
     const drawer = document.getElementById('store-drawer');
     document.getElementById('drawer-title').textContent = store.name;
-
-    const content = document.getElementById('drawer-content');
-    content.innerHTML = `
-      <div style="display: grid; gap: 12px;">
-        <div style="background: var(--canvas); padding: 12px; border-radius: 8px;">
-          <p style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">总分</p>
-          <div style="font-size: 32px; font-weight: 700; color: var(--brand);">${store.metrics.current.score}</div>
+    document.getElementById('drawer-content').innerHTML = `
+      <div class="detail-section">
+        <h4>关键指标</h4>
+        <div class="detail-item">
+          <span>总分</span>
+          <strong>${store.metrics.current.score}</strong>
         </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-          <div style="background: var(--canvas); padding: 12px; border-radius: 8px;">
-            <p style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">满意度</p>
-            <strong>${store.metrics.current.satisfaction}</strong>
-          </div>
-          <div style="background: var(--canvas); padding: 12px; border-radius: 8px;">
-            <p style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">增长率</p>
-            <strong style="color: ${store.metrics.current.growth > 0 ? 'var(--success)' : 'var(--critical)'};">
-              ${store.metrics.current.growth > 0 ? '+' : ''}${store.metrics.current.growth.toFixed(1)}%
-            </strong>
-          </div>
+        <div class="detail-item">
+          <span>环比增长</span>
+          <strong>${store.metrics.current.growth > 0 ? '+' : ''}${store.metrics.current.growth.toFixed(1)}%</strong>
         </div>
-        <div style="background: var(--canvas); padding: 12px; border-radius: 8px;">
-          <p style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">营收</p>
-          <strong>¥${store.details.revenue.toLocaleString()}</strong>
-        </div>
-        <div style="background: var(--canvas); padding: 12px; border-radius: 8px;">
-          <p style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">交易数</p>
-          <strong>${store.details.transactions}</strong>
-        </div>
-        <div style="background: var(--canvas); padding: 12px; border-radius: 8px;">
-          <p style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">客单价</p>
-          <strong>¥${store.details.avgPrice}</strong>
-        </div>
-        <div style="background: var(--canvas); padding: 12px; border-radius: 8px;">
-          <p style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">服务评分</p>
-          <strong>${store.details.serviceScore}/100</strong>
-        </div>
-        <div style="background: var(--canvas); padding: 12px; border-radius: 8px;">
-          <p style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">卫生评分</p>
-          <strong>${store.details.cleanScore}/100</strong>
+      </div>
+      <div class="detail-section">
+        <h4>满意度指标</h4>
+        <div class="detail-item">
+          <span>客户满意度</span>
+          <strong>${store.metrics.current.satisfaction}</strong>
         </div>
       </div>
     `;
-
     drawer.showModal();
   }
 
   showToast(message, type = 'info') {
     const toast = document.getElementById('toast');
     toast.textContent = message;
-    toast.classList.add('show');
+    toast.className = `toast show ${type}`;
     setTimeout(() => toast.classList.remove('show'), 3000);
   }
 }
 
-// 应用启动
-document.addEventListener('DOMContentLoaded', () => {
-  new Dashboard();
-});
+// 初始化
+const dashboard = new Dashboard();

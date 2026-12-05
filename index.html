@@ -14,7 +14,7 @@
     <div class="header-inner">
       <div class="brand">
         <div class="brand-text">示例连锁</div>
-        <div class="brand-tagline">区域经营仪表盘</div>
+        <div class="brand-tagline">区域经营仪表盘 · AI-Powered</div>
       </div>
       <nav class="nav" id="main-nav" aria-label="业务模块">
         <a class="nav-item is-active" href="#overview" data-view="overview">
@@ -123,11 +123,39 @@
         </div>
 
         <div class="grok-tabs">
-          <button class="tab-button is-active" data-tab="query">数据问答</button>
+          <button class="tab-button is-active" data-tab="command">AI 操作</button>
+          <button class="tab-button" data-tab="query">数据问答</button>
           <button class="tab-button" data-tab="review">店长点评</button>
         </div>
 
-        <div class="tab-content is-active" id="tab-query">
+        <div class="tab-content is-active" id="tab-command">
+          <p class="tab-hint">点击示例问题，让 AI 直接操控仪表盘。或输入自己的问题。</p>
+          <div id="demo-mode-banner" class="demo-mode-banner" style="display:none;">
+            📌 演示模式：未设置 API Key，使用本地规则模拟
+          </div>
+
+          <div class="example-buttons">
+            <button class="example-btn" data-example="分差低于-10">分差低于-10 的门店</button>
+            <button class="example-btn" data-example="排名前三家">排名前三名</button>
+            <button class="example-btn" data-example="增长率最快的三家">增长最快</button>
+          </div>
+
+          <form class="chat-input" id="command-form">
+            <input
+              type="text"
+              id="command-input"
+              placeholder="输入指令，如「把分差低于-10的门店挑出来排序」"
+              autocomplete="off"
+            >
+            <button type="submit" class="submit-button">执行</button>
+          </form>
+
+          <div class="action-log" id="action-log"></div>
+          <button class="reset-button" id="reset-button" style="display:none;">↻ 重置</button>
+          <div class="grok-say" id="grok-say"></div>
+        </div>
+
+        <div class="tab-content" id="tab-query">
           <p class="tab-hint">在演示数据中提问。如：「排名最高和最低的门店差距多少？」</p>
           <div class="chat-history" id="chat-history"></div>
           <form class="chat-input" id="query-form">
