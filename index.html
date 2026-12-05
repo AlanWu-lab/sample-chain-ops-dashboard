@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="示例连锁区域经营仪表盘 - 展示数据分析与 Grok AI 集成">
+  <title>示例连锁 · 区域经营仪表盘</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#page-title">跳到主要内容</a>
+  <header class="topbar">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-text">示例连锁</div>
+        <div class="brand-tagline">区域经营仪表盘</div>
+      </div>
+      <nav class="nav" id="main-nav" aria-label="业务模块">
+        <a class="nav-item is-active" href="#overview" data-view="overview">
+          <span class="nav-icon" aria-hidden="true">📊</span>
+          <span class="nav-label">总览</span>
+        </a>
+        <a class="nav-item" href="#ranking" data-view="ranking">
+          <span class="nav-icon" aria-hidden="true">🏆</span>
+          <span class="nav-label">排名</span>
+        </a>
+        <a class="nav-item" href="#difference" data-view="difference">
+          <span class="nav-icon" aria-hidden="true">📈</span>
+          <span class="nav-label">分差</span>
+        </a>
+        <a class="nav-item" href="#trend" data-view="trend">
+          <span class="nav-icon" aria-hidden="true">📉</span>
+          <span class="nav-label">趋势</span>
+        </a>
+        <a class="nav-item" href="#details" data-view="details">
+          <span class="nav-icon" aria-hidden="true">📋</span>
+          <span class="nav-label">详情</span>
+        </a>
+      </nav>
+      <div class="topbar-actions">
+        <button class="plain-button grok-button" id="open-grok" type="button" aria-haspopup="dialog">
+          <span aria-hidden="true">✨</span>
+          Grok 助手
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="page-intro">
+      <div>
+        <p class="scope-line">
+          <strong id="region-name">示例区域</strong>
+          <span id="store-count">11 家门店</span>
+        </p>
+        <div class="title-line">
+          <h1 id="page-title">总览</h1>
+        </div>
+      </div>
+      <div class="toolbar">
+        <label class="field">
+          <span>排序</span>
+          <select id="sort-filter">
+            <option value="score-desc">总分（降序）</option>
+            <option value="score-asc">总分（升序）</option>
+            <option value="growth">增长率</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="trust-bar">
+      <div class="trust-info">
+        <div>
+          <p class="trust-eyebrow">演示数据</p>
+          <strong id="cutoff-date">—</strong>
+          <p class="trust-note">所有数据为合成示例，不代表真实业务</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="content" id="view" aria-labelledby="page-title">
+      <div class="loading-skeleton"></div>
+    </section>
+  </main>
+
+  <!-- Grok AI 对话框 -->
+  <dialog class="drawer grok-drawer" id="grok-drawer">
+    <div class="drawer-head">
+      <div>
+        <h2 id="grok-title">Grok 助手 ✨</h2>
+        <p class="drawer-subtitle">基于演示数据的 AI 分析建议</p>
+      </div>
+      <form method="dialog">
+        <button class="plain-button close-button" aria-label="关闭 Grok 助手">×</button>
+      </form>
+    </div>
+    <div class="drawer-content">
+      <div class="grok-panel">
+        <div class="grok-config">
+          <div class="config-row">
+            <label class="field">
+              <span>API Key</span>
+              <input
+                type="password"
+                id="grok-key"
+                placeholder="粘贴你的 xAI API Key"
+                autocomplete="off"
+              >
+              <small>Key 只存储在本地，不会上传</small>
+            </label>
+          </div>
+          <div class="config-row">
+            <label class="field">
+              <span>模型</span>
+              <select id="grok-model">
+                <option value="grok-4">grok-4</option>
+                <option value="grok-3">grok-3</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="grok-tabs">
+          <button class="tab-button is-active" data-tab="query">数据问答</button>
+          <button class="tab-button" data-tab="review">店长点评</button>
+        </div>
+
+        <div class="tab-content is-active" id="tab-query">
+          <p class="tab-hint">在演示数据中提问。如：「排名最高和最低的门店差距多少？」</p>
+          <div class="chat-history" id="chat-history"></div>
+          <form class="chat-input" id="query-form">
+            <input
+              type="text"
+              id="query-input"
+              placeholder="输入你的问题..."
+              autocomplete="off"
+            >
+            <button type="submit" class="submit-button">发送</button>
+          </form>
+        </div>
+
+        <div class="tab-content" id="tab-review">
+          <p class="tab-hint">为某家门店生成店长点评建议</p>
+          <div class="review-select">
+            <label class="field">
+              <span>选择门店</span>
+              <select id="store-select"></select>
+            </label>
+            <button class="submit-button" id="generate-review">生成点评</button>
+          </div>
+          <div class="review-output" id="review-output"></div>
+        </div>
+
+        <div class="grok-hint" id="grok-hint">
+          ℹ️ 演示模式：未设置 API Key 时显示模拟回答
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 店铺详情抽屉 -->
+  <dialog class="drawer store-drawer" id="store-drawer">
+    <div class="drawer-head">
+      <div>
+        <h2 id="drawer-title">门店详情</h2>
+      </div>
+      <form method="dialog">
+        <button class="plain-button close-button" aria-label="关闭门店详情">×</button>
+      </form>
+    </div>
+    <div class="drawer-content" id="drawer-content"></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+  <noscript>请启用 JavaScript 以查看仪表盘。</noscript>
+  <script src="app.js"></script>
+</body>
+</html>

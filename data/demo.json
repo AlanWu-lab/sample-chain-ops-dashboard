@@ -1,0 +1,910 @@
+{
+  "brand": "示例连锁",
+  "region": "示例区域",
+  "generatedAt": "2026-12-05T08:48:16.287Z",
+  "cutoffDate": "2026-12-04",
+  "period": "示例周期",
+  "stores": [
+    {
+      "id": "store_1",
+      "name": "示例一店",
+      "metrics": {
+        "current": {
+          "score": 86,
+          "growth": -9.070859934407476,
+          "performance": 88,
+          "efficiency": 68,
+          "satisfaction": 78
+        },
+        "previous": {
+          "score": 90,
+          "growth": -6.035893118631193,
+          "performance": 86,
+          "efficiency": 92,
+          "satisfaction": 76
+        },
+        "trend": [
+          {
+            "date": "2026-12-01",
+            "value": 96
+          },
+          {
+            "date": "2026-12-02",
+            "value": 92
+          },
+          {
+            "date": "2026-12-03",
+            "value": 96
+          },
+          {
+            "date": "2026-12-04",
+            "value": 73
+          },
+          {
+            "date": "2026-12-05",
+            "value": 95
+          },
+          {
+            "date": "2026-12-06",
+            "value": 63
+          },
+          {
+            "date": "2026-12-07",
+            "value": 97
+          },
+          {
+            "date": "2026-12-08",
+            "value": 73
+          },
+          {
+            "date": "2026-12-09",
+            "value": 58
+          },
+          {
+            "date": "2026-12-10",
+            "value": 71
+          }
+        ]
+      },
+      "details": {
+        "revenue": 113729,
+        "transactions": 602,
+        "avgPrice": 214,
+        "serviceScore": 91,
+        "cleanScore": 88
+      }
+    },
+    {
+      "id": "store_2",
+      "name": "示例二店",
+      "metrics": {
+        "current": {
+          "score": 93,
+          "growth": -5.942644314996841,
+          "performance": 74,
+          "efficiency": 88,
+          "satisfaction": 75
+        },
+        "previous": {
+          "score": 75,
+          "growth": 11.465498279362468,
+          "performance": 71,
+          "efficiency": 85,
+          "satisfaction": 85
+        },
+        "trend": [
+          {
+            "date": "2026-12-01",
+            "value": 64
+          },
+          {
+            "date": "2026-12-02",
+            "value": 62
+          },
+          {
+            "date": "2026-12-03",
+            "value": 87
+          },
+          {
+            "date": "2026-12-04",
+            "value": 84
+          },
+          {
+            "date": "2026-12-05",
+            "value": 65
+          },
+          {
+            "date": "2026-12-06",
+            "value": 65
+          },
+          {
+            "date": "2026-12-07",
+            "value": 75
+          },
+          {
+            "date": "2026-12-08",
+            "value": 96
+          },
+          {
+            "date": "2026-12-09",
+            "value": 74
+          },
+          {
+            "date": "2026-12-10",
+            "value": 73
+          }
+        ]
+      },
+      "details": {
+        "revenue": 109818,
+        "transactions": 320,
+        "avgPrice": 207,
+        "serviceScore": 90,
+        "cleanScore": 84
+      }
+    },
+    {
+      "id": "store_3",
+      "name": "示例三店",
+      "metrics": {
+        "current": {
+          "score": 78,
+          "growth": -5.547923148339683,
+          "performance": 75,
+          "efficiency": 71,
+          "satisfaction": 77
+        },
+        "previous": {
+          "score": 71,
+          "growth": 8.996135501512509,
+          "performance": 88,
+          "efficiency": 72,
+          "satisfaction": 75
+        },
+        "trend": [
+          {
+            "date": "2026-12-01",
+            "value": 67
+          },
+          {
+            "date": "2026-12-02",
+            "value": 81
+          },
+          {
+            "date": "2026-12-03",
+            "value": 74
+          },
+          {
+            "date": "2026-12-04",
+            "value": 92
+          },
+          {
+            "date": "2026-12-05",
+            "value": 61
+          },
+          {
+            "date": "2026-12-06",
+            "value": 79
+          },
+          {
+            "date": "2026-12-07",
+            "value": 78
+          },
+          {
+            "date": "2026-12-08",
+            "value": 66
+          },
+          {
+            "date": "2026-12-09",
+            "value": 61
+          },
+          {
+            "date": "2026-12-10",
+            "value": 68
+          }
+        ]
+      },
+      "details": {
+        "revenue": 76356,
+        "transactions": 617,
+        "avgPrice": 164,
+        "serviceScore": 84,
+        "cleanScore": 90
+      }
+    },
+    {
+      "id": "store_4",
+      "name": "示例四店",
+      "metrics": {
+        "current": {
+          "score": 88,
+          "growth": -14.961056261710189,
+          "performance": 82,
+          "efficiency": 86,
+          "satisfaction": 90
+        },
+        "previous": {
+          "score": 76,
+          "growth": 7.593481500212478,
+          "performance": 73,
+          "efficiency": 74,
+          "satisfaction": 74
+        },
+        "trend": [
+          {
+            "date": "2026-12-01",
+            "value": 81
+          },
+          {
+            "date": "2026-12-02",
+            "value": 78
+          },
+          {
+            "date": "2026-12-03",
+            "value": 94
+          },
+          {
+            "date": "2026-12-04",
+            "value": 97
+          },
+          {
+            "date": "2026-12-05",
+            "value": 70
+          },
+          {
+            "date": "2026-12-06",
+            "value": 76
+          },
+          {
+            "date": "2026-12-07",
+            "value": 89
+          },
+          {
+            "date": "2026-12-08",
+            "value": 93
+          },
+          {
+            "date": "2026-12-09",
+            "value": 58
+          },
+          {
+            "date": "2026-12-10",
+            "value": 86
+          }
+        ]
+      },
+      "details": {
+        "revenue": 65143,
+        "transactions": 532,
+        "avgPrice": 248,
+        "serviceScore": 77,
+        "cleanScore": 87
+      }
+    },
+    {
+      "id": "store_5",
+      "name": "示例五店",
+      "metrics": {
+        "current": {
+          "score": 84,
+          "growth": -8.404291005999529,
+          "performance": 90,
+          "efficiency": 78,
+          "satisfaction": 87
+        },
+        "previous": {
+          "score": 66,
+          "growth": -2.4123294542062403,
+          "performance": 60,
+          "efficiency": 90,
+          "satisfaction": 80
+        },
+        "trend": [
+          {
+            "date": "2026-12-01",
+            "value": 98
+          },
+          {
+            "date": "2026-12-02",
+            "value": 93
+          },
+          {
+            "date": "2026-12-03",
+            "value": 78
+          },
+          {
+            "date": "2026-12-04",
+            "value": 69
+          },
+          {
+            "date": "2026-12-05",
+            "value": 74
+          },
+          {
+            "date": "2026-12-06",
+            "value": 96
+          },
+          {
+            "date": "2026-12-07",
+            "value": 65
+          },
+          {
+            "date": "2026-12-08",
+            "value": 82
+          },
+          {
+            "date": "2026-12-09",
+            "value": 60
+          },
+          {
+            "date": "2026-12-10",
+            "value": 81
+          }
+        ]
+      },
+      "details": {
+        "revenue": 98911,
+        "transactions": 679,
+        "avgPrice": 319,
+        "serviceScore": 81,
+        "cleanScore": 83
+      }
+    },
+    {
+      "id": "store_6",
+      "name": "示例六店",
+      "metrics": {
+        "current": {
+          "score": 67,
+          "growth": -14.963378340638728,
+          "performance": 68,
+          "efficiency": 73,
+          "satisfaction": 91
+        },
+        "previous": {
+          "score": 80,
+          "growth": -12.713197045188794,
+          "performance": 62,
+          "efficiency": 70,
+          "satisfaction": 83
+        },
+        "trend": [
+          {
+            "date": "2026-12-01",
+            "value": 70
+          },
+          {
+            "date": "2026-12-02",
+            "value": 98
+          },
+          {
+            "date": "2026-12-03",
+            "value": 88
+          },
+          {
+            "date": "2026-12-04",
+            "value": 75
+          },
+          {
+            "date": "2026-12-05",
+            "value": 75
+          },
+          {
+            "date": "2026-12-06",
+            "value": 68
+          },
+          {
+            "date": "2026-12-07",
+            "value": 61
+          },
+          {
+            "date": "2026-12-08",
+            "value": 70
+          },
+          {
+            "date": "2026-12-09",
+            "value": 84
+          },
+          {
+            "date": "2026-12-10",
+            "value": 65
+          }
+        ]
+      },
+      "details": {
+        "revenue": 127456,
+        "transactions": 477,
+        "avgPrice": 309,
+        "serviceScore": 82,
+        "cleanScore": 92
+      }
+    },
+    {
+      "id": "store_7",
+      "name": "示例七店",
+      "metrics": {
+        "current": {
+          "score": 83,
+          "growth": -13.185695538395835,
+          "performance": 86,
+          "efficiency": 76,
+          "satisfaction": 81
+        },
+        "previous": {
+          "score": 86,
+          "growth": 4.523080898547339,
+          "performance": 71,
+          "efficiency": 84,
+          "satisfaction": 77
+        },
+        "trend": [
+          {
+            "date": "2026-12-01",
+            "value": 64
+          },
+          {
+            "date": "2026-12-02",
+            "value": 76
+          },
+          {
+            "date": "2026-12-03",
+            "value": 83
+          },
+          {
+            "date": "2026-12-04",
+            "value": 82
+          },
+          {
+            "date": "2026-12-05",
+            "value": 93
+          },
+          {
+            "date": "2026-12-06",
+            "value": 80
+          },
+          {
+            "date": "2026-12-07",
+            "value": 97
+          },
+          {
+            "date": "2026-12-08",
+            "value": 89
+          },
+          {
+            "date": "2026-12-09",
+            "value": 61
+          },
+          {
+            "date": "2026-12-10",
+            "value": 69
+          }
+        ]
+      },
+      "details": {
+        "revenue": 107098,
+        "transactions": 405,
+        "avgPrice": 304,
+        "serviceScore": 90,
+        "cleanScore": 86
+      }
+    },
+    {
+      "id": "store_8",
+      "name": "示例八店",
+      "metrics": {
+        "current": {
+          "score": 85,
+          "growth": 12.631530838544666,
+          "performance": 61,
+          "efficiency": 82,
+          "satisfaction": 79
+        },
+        "previous": {
+          "score": 69,
+          "growth": -7.365563583212457,
+          "performance": 58,
+          "efficiency": 82,
+          "satisfaction": 83
+        },
+        "trend": [
+          {
+            "date": "2026-12-01",
+            "value": 61
+          },
+          {
+            "date": "2026-12-02",
+            "value": 61
+          },
+          {
+            "date": "2026-12-03",
+            "value": 89
+          },
+          {
+            "date": "2026-12-04",
+            "value": 91
+          },
+          {
+            "date": "2026-12-05",
+            "value": 88
+          },
+          {
+            "date": "2026-12-06",
+            "value": 97
+          },
+          {
+            "date": "2026-12-07",
+            "value": 88
+          },
+          {
+            "date": "2026-12-08",
+            "value": 98
+          },
+          {
+            "date": "2026-12-09",
+            "value": 79
+          },
+          {
+            "date": "2026-12-10",
+            "value": 59
+          }
+        ]
+      },
+      "details": {
+        "revenue": 58316,
+        "transactions": 306,
+        "avgPrice": 185,
+        "serviceScore": 91,
+        "cleanScore": 93
+      }
+    },
+    {
+      "id": "store_9",
+      "name": "示例九店",
+      "metrics": {
+        "current": {
+          "score": 76,
+          "growth": 1.0613862734336255,
+          "performance": 69,
+          "efficiency": 75,
+          "satisfaction": 85
+        },
+        "previous": {
+          "score": 86,
+          "growth": 7.0441704514126116,
+          "performance": 66,
+          "efficiency": 87,
+          "satisfaction": 85
+        },
+        "trend": [
+          {
+            "date": "2026-12-01",
+            "value": 96
+          },
+          {
+            "date": "2026-12-02",
+            "value": 94
+          },
+          {
+            "date": "2026-12-03",
+            "value": 79
+          },
+          {
+            "date": "2026-12-04",
+            "value": 89
+          },
+          {
+            "date": "2026-12-05",
+            "value": 88
+          },
+          {
+            "date": "2026-12-06",
+            "value": 76
+          },
+          {
+            "date": "2026-12-07",
+            "value": 80
+          },
+          {
+            "date": "2026-12-08",
+            "value": 74
+          },
+          {
+            "date": "2026-12-09",
+            "value": 59
+          },
+          {
+            "date": "2026-12-10",
+            "value": 68
+          }
+        ]
+      },
+      "details": {
+        "revenue": 111806,
+        "transactions": 611,
+        "avgPrice": 241,
+        "serviceScore": 90,
+        "cleanScore": 84
+      }
+    },
+    {
+      "id": "store_10",
+      "name": "示例十店",
+      "metrics": {
+        "current": {
+          "score": 79,
+          "growth": -1.5731802169514186,
+          "performance": 63,
+          "efficiency": 86,
+          "satisfaction": 76
+        },
+        "previous": {
+          "score": 78,
+          "growth": 8.39864572517467,
+          "performance": 84,
+          "efficiency": 68,
+          "satisfaction": 80
+        },
+        "trend": [
+          {
+            "date": "2026-12-01",
+            "value": 79
+          },
+          {
+            "date": "2026-12-02",
+            "value": 94
+          },
+          {
+            "date": "2026-12-03",
+            "value": 85
+          },
+          {
+            "date": "2026-12-04",
+            "value": 72
+          },
+          {
+            "date": "2026-12-05",
+            "value": 74
+          },
+          {
+            "date": "2026-12-06",
+            "value": 79
+          },
+          {
+            "date": "2026-12-07",
+            "value": 85
+          },
+          {
+            "date": "2026-12-08",
+            "value": 86
+          },
+          {
+            "date": "2026-12-09",
+            "value": 98
+          },
+          {
+            "date": "2026-12-10",
+            "value": 89
+          }
+        ]
+      },
+      "details": {
+        "revenue": 130750,
+        "transactions": 413,
+        "avgPrice": 303,
+        "serviceScore": 85,
+        "cleanScore": 89
+      }
+    },
+    {
+      "id": "store_11",
+      "name": "示例十一店",
+      "metrics": {
+        "current": {
+          "score": 69,
+          "growth": 2.4320741059539586,
+          "performance": 74,
+          "efficiency": 79,
+          "satisfaction": 87
+        },
+        "previous": {
+          "score": 87,
+          "growth": -4.453225347077198,
+          "performance": 59,
+          "efficiency": 78,
+          "satisfaction": 78
+        },
+        "trend": [
+          {
+            "date": "2026-12-01",
+            "value": 71
+          },
+          {
+            "date": "2026-12-02",
+            "value": 59
+          },
+          {
+            "date": "2026-12-03",
+            "value": 59
+          },
+          {
+            "date": "2026-12-04",
+            "value": 73
+          },
+          {
+            "date": "2026-12-05",
+            "value": 89
+          },
+          {
+            "date": "2026-12-06",
+            "value": 71
+          },
+          {
+            "date": "2026-12-07",
+            "value": 84
+          },
+          {
+            "date": "2026-12-08",
+            "value": 96
+          },
+          {
+            "date": "2026-12-09",
+            "value": 58
+          },
+          {
+            "date": "2026-12-10",
+            "value": 84
+          }
+        ]
+      },
+      "details": {
+        "revenue": 123287,
+        "transactions": 509,
+        "avgPrice": 349,
+        "serviceScore": 81,
+        "cleanScore": 88
+      }
+    }
+  ],
+  "summary": {
+    "totalStores": 11,
+    "avgScore": 81,
+    "topStore": {
+      "id": "store_2",
+      "name": "示例二店",
+      "metrics": {
+        "current": {
+          "score": 93,
+          "growth": -5.942644314996841,
+          "performance": 74,
+          "efficiency": 88,
+          "satisfaction": 75
+        },
+        "previous": {
+          "score": 75,
+          "growth": 11.465498279362468,
+          "performance": 71,
+          "efficiency": 85,
+          "satisfaction": 85
+        },
+        "trend": [
+          {
+            "date": "2026-12-01",
+            "value": 64
+          },
+          {
+            "date": "2026-12-02",
+            "value": 62
+          },
+          {
+            "date": "2026-12-03",
+            "value": 87
+          },
+          {
+            "date": "2026-12-04",
+            "value": 84
+          },
+          {
+            "date": "2026-12-05",
+            "value": 65
+          },
+          {
+            "date": "2026-12-06",
+            "value": 65
+          },
+          {
+            "date": "2026-12-07",
+            "value": 75
+          },
+          {
+            "date": "2026-12-08",
+            "value": 96
+          },
+          {
+            "date": "2026-12-09",
+            "value": 74
+          },
+          {
+            "date": "2026-12-10",
+            "value": 73
+          }
+        ]
+      },
+      "details": {
+        "revenue": 109818,
+        "transactions": 320,
+        "avgPrice": 207,
+        "serviceScore": 90,
+        "cleanScore": 84
+      }
+    },
+    "bottomStore": {
+      "id": "store_6",
+      "name": "示例六店",
+      "metrics": {
+        "current": {
+          "score": 67,
+          "growth": -14.963378340638728,
+          "performance": 68,
+          "efficiency": 73,
+          "satisfaction": 91
+        },
+        "previous": {
+          "score": 80,
+          "growth": -12.713197045188794,
+          "performance": 62,
+          "efficiency": 70,
+          "satisfaction": 83
+        },
+        "trend": [
+          {
+            "date": "2026-12-01",
+            "value": 70
+          },
+          {
+            "date": "2026-12-02",
+            "value": 98
+          },
+          {
+            "date": "2026-12-03",
+            "value": 88
+          },
+          {
+            "date": "2026-12-04",
+            "value": 75
+          },
+          {
+            "date": "2026-12-05",
+            "value": 75
+          },
+          {
+            "date": "2026-12-06",
+            "value": 68
+          },
+          {
+            "date": "2026-12-07",
+            "value": 61
+          },
+          {
+            "date": "2026-12-08",
+            "value": 70
+          },
+          {
+            "date": "2026-12-09",
+            "value": 84
+          },
+          {
+            "date": "2026-12-10",
+            "value": 65
+          }
+        ]
+      },
+      "details": {
+        "revenue": 127456,
+        "transactions": 477,
+        "avgPrice": 309,
+        "serviceScore": 82,
+        "cleanScore": 92
+      }
+    }
+  }
+}
