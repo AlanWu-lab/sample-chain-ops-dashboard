@@ -1,8 +1,12 @@
 # 示例连锁 · 区域经营仪表盘
 
-**AI-Powered Dashboard for Regional Chain Operations** – A lightweight, open-source static site showcasing data analytics and Grok AI integration.
+**Ask the dashboard a question — the dashboard changes itself.**
 
-一个展示数据分析与 AI 集成的开源演示项目，集成 Grok 大模型实现自然语言数据查询与店长点评生成。
+An open-source demo where Grok doesn't answer in a chat bubble: it returns a structured action list (navigate / filter / sort / highlight / chart) and the UI executes it live, step by step, in front of you. Static site, no backend, no build step; the API key never leaves the visitor's browser. All data is synthetic.
+
+一个开源演示项目：让 Grok 不只是回答文字，而是返回结构化指令、**直接操控仪表盘**（切视图、筛选、排序、高亮、画图），并逐条展示它做了什么。纯静态、无后端，Key 只留在访客浏览器里，数据全部为合成示例。
+
+> Try it without a key — the three example buttons run a local rule simulator labelled "演示模式". Add your own xAI key to drive it with real Grok.
 
 ## 解决什么问题
 
