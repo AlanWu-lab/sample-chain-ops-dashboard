@@ -22,6 +22,12 @@
 |---|---|
 | ![分差](screenshots/03-difference.png) | ![Grok 助手](screenshots/05-grok.png) |
 
+**Grok 直接操控界面**（点示例问题，模型返回结构化指令，界面真的会变）：
+
+![AI 操作界面](screenshots/06-ai-command.png)
+
+![AI 生成图表](screenshots/07-ai-chart.png)
+
 ## 功能清单
 
 ✅ **5 大核心页面**
@@ -211,7 +217,7 @@ graph LR
 ```
 publish-repo/
 ├── index.html              # 主 HTML（含 AI 操作界面 + Grok 助手）
-├── app.js                  # 核心应用（约 850 行，含 JSON 解析 + 操作执行）
+├── app.js                  # 核心应用（约 900 行，含 JSON 解析 + 操作执行 + 原生图表）
 ├── styles.css              # 响应式样式（深红 #c0392b 主题）
 ├── data/
 │   └── demo.json           # 生成的演示数据（11 门店 × 7 指标）

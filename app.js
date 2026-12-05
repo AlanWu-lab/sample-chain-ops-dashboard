@@ -14,6 +14,7 @@ class Dashboard {
     this.currentFilters = { stores: null, field: null, op: null, value: null };
     this.currentSort = null;
     this.currentHighlight = [];
+    this.currentChart = null;
     this.commandMode = 'command'; // command or demo
     this.init();
   }
@@ -30,6 +31,8 @@ class Dashboard {
       const response = await fetch('./data/demo.json');
       this.data = await response.json();
       this.originalData = JSON.parse(JSON.stringify(this.data));
+      const cutoff = document.getElementById('cutoff-date');
+      if (cutoff) cutoff.textContent = this.data.cutoffDate || '合成示例';
     } catch (error) {
       console.error('Failed to load demo data:', error);
       this.showToast('无法加载演示数据', 'error');
@@ -59,9 +62,15 @@ class Dashboard {
       }
     });
 
-    // Grok 助手
+    // Grok 助手（非模态：面板打开时仪表盘仍可交互，能看见 AI 实时改动界面）
+    const grokDrawer = document.getElementById('grok-drawer');
     document.getElementById('open-grok')?.addEventListener('click', () => {
-      document.getElementById('grok-drawer').showModal();
+      if (typeof grokDrawer.show === 'function') grokDrawer.show(); else grokDrawer.showModal();
+      document.body.classList.add('ai-open');
+    });
+    grokDrawer?.addEventListener('close', () => document.body.classList.remove('ai-open'));
+    document.querySelectorAll('#grok-drawer [data-close], #grok-drawer .drawer-head button').forEach(btn => {
+      btn.addEventListener('click', () => { grokDrawer.close(); document.body.classList.remove('ai-open'); });
     });
 
     // Grok 配置
@@ -201,24 +210,26 @@ class Dashboard {
     document.getElementById('grok-say').innerHTML = '';
 
     try {
-      let actions;
+      let result;
       if (!this.grokKey) {
-        actions = this.generateDemoActions(command);
+        result = this.generateDemoActions(command);
         this.commandMode = 'demo';
       } else {
-        actions = await this.callGrokForActions(command);
+        result = await this.callGrokForActions(command);
         this.commandMode = 'grok';
       }
 
-      if (!actions || !Array.isArray(actions)) {
+      // 兼容两种返回形状：{say, actions:[...]} 或直接是 actions 数组
+      const actionList = Array.isArray(result) ? result : (result && Array.isArray(result.actions) ? result.actions : null);
+      if (!actionList || actionList.length === 0) {
         this.addActionLog('❌ 模型没按格式返回，请重试', 'error');
         input.disabled = false;
         return;
       }
 
-      await this.executeActions(actions, logContainer);
+      await this.executeActions({ actions: actionList }, logContainer);
 
-      const say = actions[0]?.say || '';
+      const say = (result && result.say) || '';
       if (say) {
         document.getElementById('grok-say').innerHTML = `<div class="grok-say-box">${say}</div>`;
       }
@@ -226,7 +237,7 @@ class Dashboard {
       document.getElementById('reset-button').style.display = 'inline-block';
       this.render();
     } catch (error) {
-      this.addActionLog(`❌ ${error.message}`, 'error');
+      this.addActionLog(`❌ ${this.friendlyError(error)}`, 'error');
     } finally {
       input.disabled = false;
     }
@@ -262,8 +273,7 @@ class Dashboard {
       },
       body: JSON.stringify({
         model: this.grokModel,
-        messages: messages,
-        system: systemPrompt,
+        messages: [{ role: 'system', content: systemPrompt }, ...messages],
         stream: false,
         temperature: 0.3,
       })
@@ -343,6 +353,13 @@ class Dashboard {
 
   async executeActions(result, logContainer) {
     const actions = result.actions || [];
+
+    // 每条指令都从干净状态开始，避免上一条的筛选/高亮叠加到这一条
+    this.data = JSON.parse(JSON.stringify(this.originalData));
+    this.currentFilters = { stores: null, field: null, op: null, value: null };
+    this.currentSort = null;
+    this.currentHighlight = [];
+    this.currentChart = null;
 
     for (const action of actions) {
       switch (action.type) {
@@ -436,9 +453,9 @@ class Dashboard {
   }
 
   renderChart(kind, field) {
-    const container = document.getElementById('view');
-    const chartHtml = this.generateChartHTML(kind, field);
-    container.insertAdjacentHTML('afterbegin', chartHtml);
+    // 图表状态跟着界面走：render() 重建视图后会自动补上，避免被覆盖
+    this.currentChart = { kind, field };
+    this.render();
   }
 
   generateChartHTML(kind, field) {
@@ -446,24 +463,73 @@ class Dashboard {
     const fieldLabel = { gap: '分差', score: '总分', growth: '增长率' }[field];
 
     if (kind === 'bar') {
-      const max = Math.max(...data.map(s => {
+      const valueOf = (s) => {
         if (field === 'gap') return s.metrics.current.score - s.metrics.previous.score;
         if (field === 'score') return s.metrics.current.score;
         if (field === 'growth') return s.metrics.current.growth;
-      }));
+        return s.metrics.current.score;
+      };
+      const max = Math.max(...data.map(s => Math.abs(valueOf(s))), 1);
 
       const bars = data.map(s => {
-        let val;
-        if (field === 'gap') val = s.metrics.current.score - s.metrics.previous.score;
-        if (field === 'score') val = s.metrics.current.score;
-        if (field === 'growth') val = s.metrics.current.growth;
-        const percent = (val / max) * 100;
-        return `<div class="chart-bar"><span class="bar-name">${s.name}</span><div class="bar" style="width:${percent}%"></div><span class="bar-value">${val.toFixed(1)}</span></div>`;
+        const val = valueOf(s);
+        const percent = Math.max(1, Math.abs(val) / max * 100);
+        const cls = val < 0 ? 'bar negative' : 'bar';
+        return `<div class="chart-bar"><span class="bar-name" title="${s.name}">${s.name}</span><span class="bar-track"><i class="${cls}" style="width:${percent.toFixed(1)}%"></i></span><span class="bar-value">${val.toFixed(1)}</span></div>`;
       }).join('');
 
       return `<div class="chart-container"><h3>${fieldLabel}${kind === 'bar' ? '柱状图' : '折线图'}</h3><div class="chart-bars">${bars}</div></div>`;
     }
+    if (kind === 'line') {
+      return `<div class="chart-container"><h3>${fieldLabel}折线图</h3><canvas id="ai-chart" width="1200" height="240"></canvas></div>`;
+    }
     return '';
+  }
+
+  // 原生 canvas 折线图：按当前排序依次绘制各门店该指标的走势
+  drawLineChart(canvas, field) {
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext('2d');
+    const stores = this.data.stores;
+    const w = canvas.width, h = canvas.height;
+    const padL = 48, padR = 16, padT = 16, padB = 28;
+    ctx.clearRect(0, 0, w, h);
+
+    const series = stores.map(s => {
+      const pts = Array.isArray(s.metrics.trend) ? s.metrics.trend : [];
+      return pts.length
+        ? pts.map(p => (typeof p === 'number' ? p : (p.value ?? p.score ?? 0)))
+        : [s.metrics.previous.score, s.metrics.current.score];
+    });
+    const all = series.flat().filter(v => typeof v === 'number' && !Number.isNaN(v));
+    if (!all.length) return;
+    const min = Math.min(...all), max = Math.max(...all);
+    const span = max - min || 1;
+    const n = Math.max(...series.map(s => s.length));
+    const x = i => padL + (n <= 1 ? 0 : (w - padL - padR) * (i / (n - 1)));
+    const y = v => padT + (h - padT - padB) * (1 - (v - min) / span);
+
+    // 网格
+    ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+    ctx.lineWidth = 1;
+    for (let g = 0; g <= 4; g++) {
+      const gy = padT + (h - padT - padB) * (g / 4);
+      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w - padR, gy); ctx.stroke();
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText((max - span * (g / 4)).toFixed(0), 8, gy + 4);
+    }
+
+    const palette = ['#C0392B', '#1f6feb', '#2ea043', '#9a6700', '#8250df', '#cf222e', '#0969da', '#1a7f37', '#bc4c00', '#6e7781', '#a40e26'];
+    series.forEach((vals, idx) => {
+      ctx.strokeStyle = palette[idx % palette.length];
+      ctx.lineWidth = this.currentHighlight.includes(stores[idx].name) ? 3 : 1.5;
+      ctx.globalAlpha = this.currentHighlight.length && !this.currentHighlight.includes(stores[idx].name) ? 0.25 : 1;
+      ctx.beginPath();
+      vals.forEach((v, i) => { i === 0 ? ctx.moveTo(x(i), y(v)) : ctx.lineTo(x(i), y(v)); });
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
   }
 
   addActionLog(message, type = 'log') {
@@ -487,6 +553,7 @@ class Dashboard {
     this.currentFilters = { stores: null, field: null, op: null, value: null };
     this.currentSort = null;
     this.currentHighlight = [];
+    this.currentChart = null;
     document.getElementById('action-log').innerHTML = '';
     document.getElementById('grok-say').innerHTML = '';
     document.getElementById('reset-button').style.display = 'none';
@@ -568,8 +635,20 @@ class Dashboard {
       this.addChatMessage('assistant', fullResponse.trim());
     } catch (error) {
       console.error('Grok API error:', error);
-      this.addChatMessage('assistant', `❌ 错误：${error.message}。请检查 API Key 和网络连接。`);
+      this.addChatMessage('assistant', `❌ ${this.friendlyError(error)}`);
     }
+  }
+
+  // 把浏览器抛出的原始错误翻译成人话，避免直接把 "Failed to fetch" 甩给用户
+  friendlyError(error) {
+    const msg = (error && error.message) || '';
+    if (/Failed to fetch|NetworkError|Load failed|network/i.test(msg)) {
+      return '网络请求失败：连不上 api.x.ai，请检查网络或代理后重试';
+    }
+    if (/401/.test(msg)) return 'API Key 无效或已过期，请重新粘贴';
+    if (/429/.test(msg)) return '请求太频繁或额度用尽，请稍后再试';
+    if (/quota|insufficient/i.test(msg)) return '账户额度不足';
+    return msg || '未知错误';
   }
 
   async generateReview() {
@@ -631,7 +710,7 @@ class Dashboard {
       output.textContent = review.trim();
     } catch (error) {
       console.error('Review generation error:', error);
-      output.textContent = `❌ 错误：${error.message}`;
+      output.textContent = `❌ ${this.friendlyError(error)}`;
     }
   }
 
@@ -653,7 +732,14 @@ class Dashboard {
   render() {
     const view = this.currentView;
     const html = this.renderView(view);
-    document.getElementById('view').innerHTML = html;
+    const container = document.getElementById('view');
+    container.innerHTML = html;
+    if (this.currentChart && this.currentChart.field) {
+      container.insertAdjacentHTML('afterbegin', this.generateChartHTML(this.currentChart.kind, this.currentChart.field));
+      if (this.currentChart.kind === 'line') {
+        this.drawLineChart(container.querySelector('#ai-chart'), this.currentChart.field);
+      }
+    }
     this.attachStoreClickHandlers();
   }
 
@@ -725,22 +811,37 @@ class Dashboard {
 
   renderTrend() {
     const stores = this.data.stores;
-    const html = stores.map(store => `
+    const trendOf = (store) => {
+      if (Array.isArray(store.metrics.trend) && store.metrics.trend.length) {
+        return store.metrics.trend.map(p => (typeof p === 'number' ? p : p.value));
+      }
+      if (Array.isArray(store.metrics.history) && store.metrics.history.length) {
+        return store.metrics.history;
+      }
+      return [store.metrics.previous.score, store.metrics.current.score];
+    };
+    const html = stores.map(store => {
+      const hist = trendOf(store);
+      const max = Math.max(...hist), min = Math.min(...hist);
+      const span = max - min || 1;
+      const bars = hist.slice(-10).map(v => `<span style="height:${Math.round(4 + (v - min) / span * 32)}px"></span>`).join('');
+      return `
       <article class="store-card${this.currentHighlight.includes(store.name) ? ' highlighted' : ''}" data-store-id="${store.id}">
         <h3>${store.name}</h3>
-        <div class="trend-sparkline">${store.metrics.history.slice(-10).map(h => `<span style="height:${h*0.5}px"></span>`).join('')}</div>
+        <div class="trend-sparkline">${bars}</div>
         <div class="metrics">
           <div class="metric">
             <span class="label">最高</span>
-            <span class="value">${Math.max(...store.metrics.history).toFixed(1)}</span>
+            <span class="value">${max.toFixed(1)}</span>
           </div>
           <div class="metric">
             <span class="label">最低</span>
-            <span class="value">${Math.min(...store.metrics.history).toFixed(1)}</span>
+            <span class="value">${min.toFixed(1)}</span>
           </div>
         </div>
       </article>
-    `).join('');
+    `;
+    }).join('');
     return html;
   }
 
